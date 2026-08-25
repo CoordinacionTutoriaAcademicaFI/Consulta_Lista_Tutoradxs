@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tutorados · Coordinación de Tutoría</title>
+  <!-- SheetJS para leer Excel -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js">
+  </script>
+  <style>
+    /* ===== RESET & BASE ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px 20px;
+      color: #1e293b;
+    }
+
+    .app {
+      max-width: 780px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.04), 0 2px 8px rgba(0, 0, 0, 0.02);
+      padding: 38px 32px 32px;
+      transition: all 0.2s;
+    }
+
+    @media (max-width: 520px) {
+      .app {
+        padding: 24px 18px;
+        border-radius: 20px;
+      }
+    }
+
+    /* ===== ENCABEZADO ===== */
+    .app-header {
+      margin-bottom: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .app-header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .app-header h1 span {
+      background: #e9edf2;
+      padding: 0 14px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #475569;
+      letter-spacing: 0;
+    }
+
+    .app-header .sub {
+      font-size: 15px;
+      color: #64748b;
+      border-left: 3px solid #cbd5e1;
+      padding-left: 14px;
+      margin-top: 2px;
+    }
+
+    .app-header .sub strong {
+      color: #1e293b;
+      font-weight: 500;
+    }
+
+    /* ===== ESTADO DE CARGA DEL EXCEL ===== */
+    .load-status {
+      background: #f1f5f9;
+      border-radius: 16px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
+      font-size: 14px;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      flex-wrap: wrap;
+    }
+
+    .load-status .icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .load-status .message {
+      flex: 1;
+    }
+
+    .load-status .badge {
+      background: #ffffff;
+      border-radius: 30px;
+      padding: 4px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #1e293b;
+      border: 1px solid #d1d9e6;
+    }
+
+    .load-status .badge.loaded {
+      background: #e6f7ec;
+      border-color: #7bc9a3;
+      color: #0b6e4a;
+    }
+
+    .load-status .badge.error {
+      background: #fee9e7;
+      border-color: #f5a89c;
+      color: #aa3e30;
+    }
+
+    .load-status .badge.loading {
+      background: #e8edf6;
+      border-color: #b3c6e0;
+      color: #1f3a6b;
+    }
+
+    /* ===== FORMULARIO RFC ===== */
+    .rfc-section {
+      margin-bottom: 28px;
+    }
+
+    .rfc-form {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .rfc-form label {
+      font-weight: 500;
+      font-size: 15px;
+      color: #1e293b;
+      white-space: nowrap;
+    }
+
+    .rfc-input-group {
+      flex: 1;
+      min-width: 200px;
+      position: relative;
+    }
+
+    .rfc-input-group input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 1.5px solid #dce2ec;
+      border-radius: 14px;
+      font-size: 18px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      background: #fafcff;
+      transition: border 0.2s, box-shadow 0.2s;
+      font-family: 'Inter', 'Courier New', monospace;
+      color: #0b1a2b;
+      outline: none;
+    }
+
+    .rfc-input-group input:focus {
+      border-color: #94a3b8;
+      box-shadow: 0 0 0 4px rgba(148, 163, 184, 0.15);
+      background: #ffffff;
+    }
+
+    .rfc-input-group input::placeholder {
+      font-weight: 400;
+      letter-spacing: 0.4px;
+      color: #b0c0d0;
+      font-size: 15px;
+      text-transform: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .btn-consult {
+      background: #1e293b;
+      color: #fff;
+      border: none;
+      padding: 14px 32px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      border: 1px solid #1e293b;
+    }
+
+    .btn-consult:hover {
+      background: #0f172a;
+      border-color: #0f172a;
+    }
+
+    .btn-consult:active {
+      transform: scale(0.97);
+    }
+
+    .btn-consult:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-consult .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ===== MENSAJES ===== */
+    .message-box {
+      padding: 14px 20px;
+      border-radius: 14px;
+      font-size: 14px;
+      margin-bottom: 18px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid transparent;
+    }
+
+    .message-box.show {
+      display: flex;
+    }
+
+    .message-box.info {
+      background: #f1f5f9;
+      border-color: #d1d9e6;
+      color: #1e293b;
+    }
+
+    .message-box.success {
+      background: #eafaf1;
+      border-color: #b7dfc5;
+      color: #0b6e4a;
+    }
+
+    .message-box.error {
+      background: #fef0ee;
+      border-color: #f5c2b8;
+      color: #aa3e30;
+    }
+
+    /* ===== RESULTADOS ===== */
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1.5px solid #edf2f7;
+    }
+
+    .results-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .results-header .count {
+      background: #e9edf2;
+      border-radius: 40px;
+      padding: 0 14px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #334155;
+    }
+
+    .results-header .rfc-badge {
+      background: #f1f5f9;
+      border-radius: 40px;
+      padding: 6px 18px;
+      font-family: 'Inter', 'Courier New', monospace;
+      font-size: 15px;
+      font-weight: 500;
+      color: #1e293b;
+      letter-spacing: 0.3px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .student-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .student-card {
+      background: #fafcff;
+      border: 1.5px solid #eef2f6;
+      border-radius: 16px;
+      padding: 16px 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: border 0.15s, background 0.15s;
+    }
+
+    .student-card:hover {
+      background: #ffffff;
+      border-color: #d1d9e6;
+    }
+
+    .student-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #dce2ec;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 17px;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .student-name {
+      font-size: 16px;
+      font-weight: 500;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .student-name .role {
+      font-size: 12px;
+      font-weight: 400;
+      color: #94a3b8;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: #64748b;
+    }
+
+    .empty-state .emoji {
+      font-size: 44px;
+      display: block;
+      margin-bottom: 12px;
+    }
+
+    .empty-state h3 {
+      font-size: 17px;
+      font-weight: 500;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+
+    /* ===== BOTÓN TEAMS ===== */
+    .teams-wrapper {
+      margin-top: 32px;
+      display: flex;
+      justify-content: center;
+      border-top: 1px solid #eef2f6;
+      padding-top: 28px;
+    }
+
+    .btn-teams {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 30px;
+      border-radius: 40px;
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.1s;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-teams:hover {
+      background: #0f172a;
+    }
+
+    .btn-teams:active {
+      transform: scale(0.97);
+    }
+
+    .btn-teams svg {
+      width: 20px;
+      height: 20px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    /* ===== FOOTER ===== */
+    .footer-note {
+      margin-top: 22px;
+      font-size: 13px;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    .footer-note a {
+      color: #1e293b;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .footer-note a:hover {
+      text-decoration: underline;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 480px) {
+      .rfc-form {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .btn-consult {
+        justify-content: center;
+      }
+      .student-grid {
+        grid-template-columns: 1fr;
+      }
+      .results-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .app-header h1 {
+        font-size: 20px;
+        flex-wrap: wrap;
+      }
+      .load-status {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    /* ===== CARGA MANUAL (fallback) ===== */
+    .manual-upload {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .manual-upload label {
+      font-size: 13px;
+      color: #64748b;
+      cursor: pointer;
+      padding: 6px 16px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 30px;
+      transition: background 0.2s;
+    }
+
+    .manual-upload label:hover {
+      background: #f1f5f9;
+    }
+
+    .manual-upload input[type="file"] {
+      display: none;
+    }
+
+    .manual-upload .file-name {
+      font-size: 13px;
+      color: #334155;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ===== ENCABEZADO ===== -->
+    <header class="app-header">
+      <h1>
+        📋 Tutorados
+        <span>Fi-UAEMéx</span>
+      </h1>
+      <div class="sub">
+        <strong>Coordinación de Tutoría</strong> · Sistema de consulta de asignaciones
+      </div>
+    </header>
+
+    <!-- ===== ESTADO DE CARGA DEL EXCEL ===== -->
+    <div class="load-status" id="loadStatus">
+      <span class="icon">📂</span>
+      <span class="message" id="loadMessage">Cargando datos del Excel...</span>
+      <span class="badge loading" id="loadBadge">Cargando</span>
+    </div>
+
+    <!-- ===== FORMULARIO RFC ===== -->
+    <section class="rfc-section">
+      <form class="rfc-form" id="rfcForm" autocomplete="off">
+        <label for="rfcInput">🔑 RFC del tutor:</label>
+        <div class="rfc-input-group">
+          <input
+          type="text"
+          id="rfcInput"
+          placeholder="Ej. AAAA123456"
+          maxlength="10"
+          autofocus
+          />
+        </div>
+        <button type="submit" class="btn-consult" id="consultBtn">
+          <span id="btnText">Consultar</span>
+          <span id="btnSpinner" class="spinner hidden"></span>
+        </button>
+      </form>
+
+      <!-- Fallback: carga manual -->
+      <div class="manual-upload">
+        <label for="manualExcel">
+          ⬆️ Cargar otro archivo Excel
+          <input type="file" id="manualExcel" accept=".xlsx,.xls,.csv" />
+        </label>
+        <span class="file-name" id="manualFileName">(opcional)</span>
+      </div>
+    </section>
+
+    <!-- ===== MENSAJES ===== -->
+    <div id="messageBox" class="message-box"></div>
+
+    <!-- ===== RESULTADOS ===== -->
+    <div id="resultsContainer">
+      <div class="results-header">
+        <h2>
+          👩‍🎓 Tutorados asignados
+          <span class="count" id="countBadge">0</span>
+        </h2>
+        <div class="rfc-badge" id="rfcBadge">RFC: —</div>
+      </div>
+
+      <div id="studentList">
+        <div class="empty-state">
+          <span class="emoji">🔍</span>
+          <h3>Esperando consulta</h3>
+          <p>Ingresa un RFC para ver la lista de tutorados.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== BOTÓN TEAMS ===== -->
+    <div class="teams-wrapper">
+      <a
+      class="btn-teams"
+      href="https://teams.microsoft.com/l/chat/0/0?users=tutoria_fi@uaemex.mx"
+      target="_blank"
+      rel="noopener noreferrer"
+      >
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+      </svg>
+      💬 Contactar a Coordinación de Tutoría
+      </a>
+    </div>
+
+    <div class="footer-note">
+      📧 <a href="mailto:tutoria_fi@uaemex.mx">tutoria_fi@uaemex.mx</a> · UAEMéX
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 1. ESTADO GLOBAL
+    // ============================================================
+    let tutoradosData = []; // Array de { RFC, nombre }
+    let dataLoaded = false;
+    let isLoadingData = false;
+
+    // Elementos DOM
+    const loadStatus = document.getElementById('loadStatus');
+    const loadMessage = document.getElementById('loadMessage');
+    const loadBadge = document.getElementById('loadBadge');
+    const rfcInput = document.getElementById('rfcInput');
+    const rfcForm = document.getElementById('rfcForm');
+    const consultBtn = document.getElementById('consultBtn');
+    const btnText = document.getElementById('btnText');
+    const btnSpinner = document.getElementById('btnSpinner');
+    const messageBox = document.getElementById('messageBox');
+    const studentList = document.getElementById('studentList');
+    const countBadge = document.getElementById('countBadge');
+    const rfcBadge = document.getElementById('rfcBadge');
+    const manualExcel = document.getElementById('manualExcel');
+    const manualFileName = document.getElementById('manualFileName');
+
+    // ============================================================
+    // 2. FUNCIONES AUXILIARES
+    // ============================================================
+    function showMessage(text, type = 'info') {
+      messageBox.textContent = text;
+      messageBox.className = `message-box show ${type}`;
+    }
+
+    function hideMessage() {
+      messageBox.className = 'message-box';
+      messageBox.textContent = '';
+    }
+
+    function setLoading(isLoading) {
+      if (isLoading) {
+        btnText.textContent = 'Consultando';
+        btnSpinner.classList.remove('hidden');
+        consultBtn.disabled = true;
+      } else {
+        btnText.textContent = 'Consultar';
+        btnSpinner.classList.add('hidden');
+        consultBtn.disabled = false;
+      }
+    }
+
+    function normalizeRFC(rfc) {
+      return rfc.trim().toUpperCase().replace(/\s/g, '');
+    }
+
+    // RFC: 4 letras mayúsculas + 6 dígitos
+    function isValidRFC(rfc) {
+      const clean = normalizeRFC(rfc);
+      return /^[A-Z]{4}[0-9]{6}$/.test(clean);
+    }
+
+    // ============================================================
+    // 3. CARGAR EXCEL DESDE URL (fetch)
+    // ============================================================
+    async function loadExcelFromURL(url) {
+      isLoadingData = true;
+      updateLoadStatus('loading', 'Cargando archivo Excel...', 'Cargando');
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`No se pudo obtener el archivo (${response.status})`);
+        }
+        const arrayBuffer = await response.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+        // Detectar columnas: "RFC" y "Nombre" (exactos o insensibles)
+        const headers = Object.keys(json[0] || {});
+        let rfcCol = null;
+        let nombreCol = null;
+
+        for (const h of headers) {
+          const hLower = h.trim().toLowerCase();
+          if (hLower === 'rfc') rfcCol = h;
+          else if (hLower === 'nombre') nombreCol = h;
+        }
+
+        // Si no encuentra, tomar primera y segunda columna
+        if (!rfcCol && headers.length >= 1) rfcCol = headers[0];
+        if (!nombreCol && headers.length >= 2) nombreCol = headers[1];
+
+        if (!rfcCol || !nombreCol) {
+          throw new Error('No se encontraron columnas "RFC" y "Nombre" en el archivo.');
+        }
+
+        const parsed = json
+          .map(row => ({
+            RFC: String(row[rfcCol] || '').trim().toUpperCase(),
+            nombre: String(row[nombreCol] || '').trim()
+          }))
+          .filter(item => item.RFC !== '' && item.nombre !== '');
+
+        if (parsed.length === 0) {
+          throw new Error('El archivo no contiene registros válidos.');
+        }
+
+        tutoradosData = parsed;
+        dataLoaded = true;
+        updateLoadStatus('loaded', `✅ Archivo cargado: ${parsed.length} registros.`, `${parsed.length} registros`);
+        showMessage(`✅ Datos cargados correctamente. ${parsed.length} tutorados disponibles.`, 'success');
+
+        // Si hay RFC en el input, consultar automáticamente
+        const rfc = rfcInput.value.trim();
+        if (rfc && isValidRFC(rfc)) {
+          performConsult(normalizeRFC(rfc));
+        } else {
+          renderStudents([]);
+        }
+        return true;
+      } catch (err) {
+        console.error('Error cargando Excel:', err);
+        updateLoadStatus('error', '❌ Error al cargar el archivo.', 'Error');
+        showMessage(`❌ ${err.message}`, 'error');
+        dataLoaded = false;
+        tutoradosData = [];
+        renderStudents([]);
+        return false;
+      } finally {
+        isLoadingData = false;
+      }
+    }
+
+    function updateLoadStatus(type, message, badgeText) {
+      loadMessage.textContent = message;
+      loadBadge.textContent = badgeText;
+      loadBadge.className = `badge ${type}`;
+      // Cambiar ícono según tipo
+      const icon = loadStatus.querySelector('.icon');
+      if (type === 'loaded') icon.textContent = '✅';
+      else if (type === 'error') icon.textContent = '⚠️';
+      else if (type === 'loading') icon.textContent = '⏳';
+      else icon.textContent = '📂';
+    }
+
+    // ============================================================
+    // 4. CARGA MANUAL (fallback)
+    // ============================================================
+    manualExcel.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      manualFileName.textContent = file.name;
+
+      try {
+        const data = await readExcelFile(file);
+        tutoradosData = data;
+        dataLoaded = true;
+        updateLoadStatus('loaded', `✅ Archivo manual: ${data.length} registros.`, `${data.length} registros`);
+        showMessage(`✅ Archivo cargado manualmente. ${data.length} tutorados.`, 'success');
+        const rfc = rfcInput.value.trim();
+        if (rfc && isValidRFC(rfc)) {
+          performConsult(normalizeRFC(rfc));
+        } else {
+          renderStudents([]);
+        }
+      } catch (err) {
+        showMessage(`❌ ${err.message}`, 'error');
+        dataLoaded = false;
+        tutoradosData = [];
+        renderStudents([]);
+      }
+    });
+
+    function readExcelFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const json = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+            const headers = Object.keys(json[0] || {});
+            let rfcCol = null,
+              nombreCol = null;
+            for (const h of headers) {
+              const hLower = h.trim().toLowerCase();
+              if (hLower === 'rfc') rfcCol = h;
+              else if (hLower === 'nombre') nombreCol = h;
+            }
+            if (!rfcCol && headers.length >= 1) rfcCol = headers[0];
+            if (!nombreCol && headers.length >= 2) nombreCol = headers[1];
+            if (!rfcCol || !nombreCol) {
+              reject(new Error('No se encontraron columnas "RFC" y "Nombre".'));
+              return;
+            }
+            const parsed = json
+              .map(row => ({
+                RFC: String(row[rfcCol] || '').trim().toUpperCase(),
+                nombre: String(row[nombreCol] || '').trim()
+              }))
+              .filter(item => item.RFC !== '' && item.nombre !== '');
+            if (parsed.length === 0) {
+              reject(new Error('El archivo no contiene datos válidos.'));
+              return;
+            }
+            resolve(parsed);
+          } catch (err) {
+            reject(new Error('Error al leer el archivo: ' + err.message));
+          }
+        };
+        reader.onerror = () => reject(new Error('No se pudo leer el archivo.'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    // ============================================================
+    // 5. CONSULTA POR RFC
+    // ============================================================
+    function performConsult(rfc) {
+      if (!dataLoaded || tutoradosData.length === 0) {
+        showMessage('⚠️ No hay datos cargados. Carga un archivo Excel primero.', 'error');
+        renderStudents([]);
+        return;
+      }
+
+      const normalized = normalizeRFC(rfc);
+      if (!isValidRFC(normalized)) {
+        showMessage('⚠️ El RFC debe tener 4 letras mayúsculas y 6 dígitos (ej. AAAA123456).', 'error');
+        renderStudents([]);
+        return;
+      }
+
+      const results = tutoradosData.filter(item => item.RFC === normalized);
+
+      renderStudents(results, normalized);
+
+      if (results.length === 0) {
+        showMessage(`🔍 No se encontraron tutorados para el RFC ${normalized}.`, 'info');
+      } else {
+        showMessage(`✅ ${results.length} tutorado(s) asignado(s) al RFC ${normalized}.`, 'success');
+      }
+    }
+
+    // ============================================================
+    // 6. RENDERIZADO DE RESULTADOS
+    // ============================================================
+    function renderStudents(students, rfc = null) {
+      countBadge.textContent = students.length;
+      rfcBadge.textContent = rfc ? `RFC: ${rfc}` : 'RFC: —';
+
+      if (!students || students.length === 0) {
+        studentList.innerHTML = `
+                  <div class="empty-state">
+                    <span class="emoji">📋</span>
+                    <h3>${dataLoaded ? 'Sin resultados' : 'Sin datos'}</h3>
+                    <p>${dataLoaded ? 'Este RFC no tiene estudiantes asignados.' : 'Carga un archivo Excel para comenzar.'}</p>
+                  </div>
+                `;
+        return;
+      }
+
+      // Colores suaves para avatares (pasteles)
+      const colors = [
+        '#e0e7ef', '#d4e2d4', '#f0e6d3', '#e8d9e6', '#d6e4ed',
+        '#e5e0d9', '#d9e5e5', '#f0dcdc', '#dce5d9', '#e8e0d4'
+      ];
+
+      let html = '<div class="student-grid">';
+      students.forEach((student, index) => {
+        const nombre = student.nombre || 'Sin nombre';
+        const iniciales = nombre
+          .split(' ')
+          .filter(p => p.length > 0)
+          .map(p => p[0])
+          .join('')
+          .toUpperCase()
+          .slice(0, 2) || '?';
+
+        const color = colors[index % colors.length];
+        // Color de texto según fondo claro (siempre oscuro)
+        const textColor = '#1e293b';
+
+        html += `
+                  <div class="student-card">
+                    <div class="student-avatar" style="background:${color}; color:${textColor};">
+                      ${iniciales}
+                    </div>
+                    <div class="student-name">
+                      ${nombre}
+                      <span class="role">Tutorado</span>
+                    </div>
+                  </div>
+                `;
+      });
+      html += '</div>';
+      studentList.innerHTML = html;
+    }
+
+    // ============================================================
+    // 7. MANEJO DEL FORMULARIO
+    // ============================================================
+    rfcForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rfc = rfcInput.value.trim();
+
+      if (!rfc) {
+        showMessage('⚠️ Escribe el RFC del tutor.', 'error');
+        return;
+      }
+
+      if (!isValidRFC(rfc)) {
+        showMessage('⚠️ El RFC debe tener 4 letras mayúsculas y 6 dígitos (ej. AAAA123456).', 'error');
+        return;
+      }
+
+      if (!dataLoaded || tutoradosData.length === 0) {
+        showMessage('⚠️ No hay datos cargados. Carga un archivo Excel primero.', 'error');
+        return;
+      }
+
+      setLoading(true);
+      hideMessage();
+
+      setTimeout(() => {
+        performConsult(normalizeRFC(rfc));
+        setLoading(false);
+      }, 250);
+    });
+
+    // ============================================================
+    // 8. VALIDACIÓN EN TIEMPO REAL
+    // ============================================================
+    rfcInput.addEventListener('input', () => {
+      const val = rfcInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (val.length <= 10) {
+        rfcInput.value = val;
+      } else {
+        rfcInput.value = val.slice(0, 10);
+      }
+      if (messageBox.classList.contains('show')) {
+        hideMessage();
+      }
+    });
+
+    rfcInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        rfcForm.dispatchEvent(new Event('submit'));
+      }
+    });
+
+    // ============================================================
+    // 9. INICIO: CARGAR EXCEL DESDE EL REPOSITORIO
+    // ============================================================
+    // Intentar cargar "tutorados.xlsx" en el mismo directorio
+    // Si falla, el usuario puede cargar manualmente.
+    window.addEventListener('DOMContentLoaded', () => {
+      // Intentar carga automática
+      loadExcelFromURL('./tutorados.xlsx').catch(() => {
+        // El error ya se maneja dentro de la función
+      });
+    });
+
+    // ============================================================
+    // 10. SOPORTE PARA ARRASTRE (opcional)
+    // ============================================================
+    const appContainer = document.querySelector('.app');
+    appContainer.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      appContainer.style.boxShadow = '0 0 0 3px #cbd5e1, 0 12px 40px rgba(0,0,0,0.04)';
+    });
+    appContainer.addEventListener('dragleave', () => {
+      appContainer.style.boxShadow = '';
+    });
+    appContainer.addEventListener('drop', (e) => {
+      e.preventDefault();
+      appContainer.style.boxShadow = '';
+      const files = e.dataTransfer.files;
+      if (files.length > 0 && files[0].name.match(/\.(xlsx|xls|csv)$/i)) {
+        manualExcel.files = files;
+        manualExcel.dispatchEvent(new Event('change'));
+      } else {
+        showMessage('⚠️ Solo se permiten archivos Excel (.xlsx, .xls, .csv)', 'error');
+      }
+    });
+
+    console.log('📘 Sistema de consulta de tutorados listo.');
+    console.log('ℹ️  Asegúrate de tener un archivo "tutorados.xlsx" en el mismo directorio.');
+  </script>
+
+</body>
+</html>
