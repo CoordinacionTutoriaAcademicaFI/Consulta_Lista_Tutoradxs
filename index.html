@@ -82,11 +82,18 @@
       font-weight: 600;
     }
 
-    /* ===== BOTÓN TEAMS EN CABECERA ===== */
+    /* ===== BOTÓN TEAMS CON TEXTO EXPLICATIVO ===== */
     .header-teams {
       display: flex;
       justify-content: flex-end;
       margin-top: 12px;
+    }
+
+    .teams-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
     }
 
     .btn-teams {
@@ -118,6 +125,32 @@
       height: 18px;
       fill: currentColor;
       flex-shrink: 0;
+    }
+
+    .teams-hint {
+      font-size: 12px;
+      color: #64748b;
+      text-align: right;
+      max-width: 300px;
+      line-height: 1.4;
+      padding-right: 4px;
+    }
+
+    @media (max-width: 480px) {
+      .header-teams {
+        justify-content: stretch;
+      }
+      .teams-wrapper {
+        align-items: stretch;
+        width: 100%;
+      }
+      .btn-teams {
+        justify-content: center;
+      }
+      .teams-hint {
+        text-align: center;
+        max-width: 100%;
+      }
     }
 
     /* ===== FORMULARIO RFC ===== */
@@ -420,13 +453,6 @@
       .app-header h1 {
         font-size: 22px;
       }
-      .header-teams {
-        justify-content: stretch;
-      }
-      .btn-teams {
-        width: 100%;
-        justify-content: center;
-      }
     }
 
     /* ===== OCULTO: sin mensaje de carga ===== */
@@ -448,26 +474,31 @@
         <strong>Coordinación de Tutoría Académica</strong> · FI-UAEMéx
       </div>
 
-      <!-- Botón Teams en cabecera -->
+      <!-- Botón Teams con texto explicativo -->
       <div class="header-teams">
-        <a
-        class="btn-teams"
-        href="https://teams.microsoft.com/l/chat/0/0?users=tutoria_fi@uaemex.mx"
-        target="_blank"
-        rel="noopener noreferrer"
-        >
-        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
-        </svg>
-        💬 Contactar a Coordinación de Tutoría
-        </a>
+        <div class="teams-wrapper">
+          <a
+          class="btn-teams"
+          href="https://teams.microsoft.com/l/chat/0/0?users=tutoria_fi@uaemex.mx"
+          target="_blank"
+          rel="noopener noreferrer"
+          >
+          <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+          </svg>
+          💬 Contactar a Coordinación de Tutoría
+          </a>
+          <span class="teams-hint">
+            Notifica aquí cualquier modificación o ajuste a la lista de tutorados
+          </span>
+        </div>
       </div>
     </header>
 
     <!-- ===== FORMULARIO RFC ===== -->
     <section class="rfc-section">
       <form class="rfc-form" id="rfcForm" autocomplete="off">
-        <label for="rfcInput">🔑 RFC del tutor / tutora:</label>
+        <label for="rfcInput">🔑 RFC del tutor:</label>
         <div class="rfc-input-group">
           <input
           type="text"
